@@ -23,10 +23,11 @@ button{width:100%;min-height:58px;margin-top:20px;border:0;border-radius:29px;ba
 <div id="w"><main><img src="icon.png" alt=""><h1 id="h">開いています</h1><p id="p">少しだけお待ちください。</p><button id="b" hidden>もう一度つなぐ</button></main></div>
 <script>
 (function(){
-  var $=function(i){return document.getElementById(i)},w=$("w"),f=null,now="",key="",busy=0,seq=0,hi=0,OK=/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+  var $=function(i){return document.getElementById(i)},w=$("w"),f=null,now="",key="",busy=0,seq=0,hi=0,again=0,OK=/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
   function getKey(){var m=location.hash.match(/^#([\w-]{8,64})$/);if(m){ls("bz-key",m[1]);return m[1]}return ls("bz-key")||""}
   function msg(h,p,b){w.hidden=false;$("h").textContent=h;$("p").textContent=p;$("b").hidden=!b}
+  function later(){clearTimeout(again);again=setTimeout(function(){if(w.hidden)return;if(document.visibilityState==="visible")go(true);later()},15000)} // 閉まっている間は、15秒ごとに自分で確かめる
   // 返事が来ない時は、9秒であきらめる(電波が弱い所や、スマホが眠った時に、待ったまま止まらないように)
   function get(u,read){var c=new AbortController(),t;return Promise.race([fetch(u,{signal:c.signal,cache:"no-store"}).then(read),new Promise(function(_,no){t=setTimeout(function(){c.abort();no(0)},9000)})]).finally(function(){clearTimeout(t)})}
   function ping(u){return get(u+"/ping",function(r){return r.ok}).catch(function(){return false})}
@@ -40,7 +41,7 @@ button{width:100%;min-height:58px;margin-top:20px;border:0;border-radius:29px;ba
       if(!d||!OK.test(d.u||""))throw 0;
       if(quiet&&d.u===now){busy=0;return}
       return ping(d.u).then(function(ok){if(id!==seq)return;busy=0;if(ok)show(d.u);else if(!quiet)throw 0})
-    }).catch(function(){if(id!==seq)return;busy=0;if(!quiet)msg("いまはお店が閉まっています","PCが動いていないか、ネットが切れています。少し待ってから、もう一度つないでください。",true)})
+    }).catch(function(){if(id!==seq)return;busy=0;if(!quiet){msg("いまはお店が閉まっています","PCが動いていないか、ネットが切れています。つながれば、自動で開きます。",true);later()}})
   }
   $("b").addEventListener("click",function(){go(false)});
   addEventListener("hashchange",function(){now="";go(false)});
